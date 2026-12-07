@@ -19,10 +19,13 @@ export async function startMcpServer(options = {}) {
     if (configuredProducts.size === 0) {
         throw new Error("At least one product API key is required to start Forge MCP.");
     }
-    const executor = new ApiExecutor({ keys: runtime.keys });
     const server = new McpServer({
         name: "forge-cli",
         version: CLI_VERSION,
+    });
+    const executor = new ApiExecutor({
+        keys: runtime.keys,
+        getMcpClientName: () => server.server.getClientVersion()?.name,
     });
     let registeredCount = 0;
     for (const command of commands) {

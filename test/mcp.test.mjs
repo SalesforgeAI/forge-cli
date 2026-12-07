@@ -17,6 +17,8 @@ test("stdio MCP exposes the same schemas and executes new operations and workflo
   await client.connect(transport);
   const listed = (await client.listTools()).tools;
   assert.deepEqual(listed.map((t) => t.name).sort(), commands.filter((c) => c.product === "salesforge").map((c) => c.name).sort());
+  const identity = await client.callTool({ name: "get_me", arguments: {} });
+  assert.deepEqual(JSON.parse(identity.content[0].text), { source: "forge-cli", client: "forge-cli-test" });
   const profile = listed.find((t) => t.name === "bulk_create_sender_profiles");
   assert.equal(profile.inputSchema.properties.profiles.maxItems, 100);
   const valid = await client.callTool({ name: "confirm_enrollment_preflight", arguments: { workspaceId: "w/1", sequenceId: "42", preflightId: "p", action: "move", skipReplied: false, moveSourceSequenceIds: [5] } });
