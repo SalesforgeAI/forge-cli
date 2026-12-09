@@ -1,6 +1,6 @@
 # Forge CLI
 
-Command line interface for the Salesforge product suite: Salesforge, Primeforge, Leadsforge, Infraforge, Warmforge, and Mailforge.
+Command line interface for the Salesforge product suite: Salesforge, Primeforge, Leadsforge, Infraforge, Warmforge, Mailforge, and Calendio.
 
 The CLI uses a shared command registry. Normal CLI commands execute direct product API requests. The optional `forge mcp` entrypoint exposes the same command definitions as MCP tools.
 
@@ -31,6 +31,7 @@ export LEADSFORGE_API_KEY="..."
 export INFRAFORGE_API_KEY="..."
 export WARMFORGE_API_KEY="..."
 export MAILFORGE_API_KEY="..."
+export CALENDIO_API_KEY="cal_..."
 
 # Per-command flags override env and stored config.
 forge --salesforge-key "..." salesforge workspaces list
@@ -151,6 +152,41 @@ forge leadsforge maps-discovery search --idempotency-key discovery_123 \
 forge leadsforge enrichment enrich-emails --person-ids '["person_123"]' --save-to-list=false
 ```
 
+## Calendio
+
+The registry covers all 43 operations in Calendio's public API (`/v1`). A Calendio API key belongs to one workspace, so no command takes a workspace ID. Workspace admins create keys in Calendio under Integrations → Developers; they start with `cal_` and are sent as a bearer token. Each key may make 120 requests a minute.
+
+| Group | Operations |
+| --- | --- |
+| `lead-links` | Personal booking links for leads: create (or get the lead's existing one), list with meeting filters, get, delete, set the meeting outcome |
+| `link-groups` | Hosts and round robin teams: create, update, delete, team members, date overrides, calendar consent links, disconnect and busy times |
+| `meeting-links` | Meeting types under a link group: create, replace, delete, turn on or off |
+| `availabilities` | Weekly hours and overrides: create, replace, delete, set the default |
+| `page-templates` | Booking page templates: create, save a draft, publish, delete, set the default |
+| `webhooks` | Webhook endpoints: create (the response has the signing secret), list, get, delete |
+| `analytics` | The lead link funnel for a date range: total, by meeting link, by host, by page |
+
+Lists take `--page` and `--size` (10 to 50). Repeat an array filter to pass several values. `replace` commands send the whole resource, so pass every required field. Creating a link group takes the whole body as `--body`, because a person and a team take different fields; setting team members takes the array as `--members`.
+
+```bash
+printf '%s' "$CALENDIO_API_KEY" | forge login calendio --key-stdin
+
+forge calendio link-groups list --pretty
+forge calendio link-groups create --body '{"kind":"person","name":"Ada Lovelace","slug":"ada"}'
+forge calendio link-groups set-members --id grp_123 --members '[{"groupId":"grp_456"},{"groupId":"grp_789"}]'
+forge calendio link-groups authorize-calendar --id grp_123 --provider google
+
+forge calendio lead-links create --meeting-link-id 8f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b \
+  --email lead@example.com --json '{"lead":{"first_name":"Ada","company":"Acme"}}'
+forge calendio lead-links list --meeting-status booked --meeting-status rescheduled --order starts
+forge calendio lead-links set-outcome --id lnk_123 --outcome held
+
+forge calendio webhooks create --url https://example.com/calendio --events '["meeting.booked"]'
+forge calendio analytics by-host --from 2026-11-01 --to 2026-12-01
+```
+
+Run `forge calendio <group> <command> --help` for each command's fields, or `forge commands describe calendio_create_meeting_link --pretty` for the full input schema.
+
 ## MCP Entry Point
 
 `forge mcp` starts a local stdio MCP server from the same command registry used by the CLI.
@@ -208,6 +244,7 @@ Exit codes:
 | Infraforge | `INFRAFORGE_API_KEY` |
 | Warmforge | `WARMFORGE_API_KEY` |
 | Mailforge | `MAILFORGE_API_KEY` |
+| Calendio | `CALENDIO_API_KEY` |
 
 ## Development
 
@@ -220,9 +257,9 @@ npm run check:public-api
 npm run sync:public-api
 ```
 
-`src/commands/contracts.ts` is the single generated contract registry for all 285 public operations. CLI and MCP share its schemas and request builders; 288 commands include the Salesforge update aliases and subsequence workflow. Tests use mocked HTTP and stdio MCP transports; they do not call live APIs.
+`src/commands/contracts.ts` is the single generated contract registry for all 328 public operations. CLI and MCP share its schemas and request builders; 331 commands include the Salesforge update aliases and subsequence workflow. Tests use mocked HTTP and stdio MCP transports; they do not call live APIs.
 
-`npm run sync:public-api` fetches all seven production schemas and regenerates the contract snapshot. `npm run check:public-api` compares production schemas with that snapshot without writing it. No sibling repositories or local schema sources are used. Failed downloads or invalid schemas abort before writing the snapshot. Mailforge's blacklist applies to all HTTP methods; add exclusions if its Swagger introduces another private endpoint group.
+`npm run sync:public-api` fetches all eight production schemas and regenerates the contract snapshot. `npm run check:public-api` compares production schemas with that snapshot without writing it. No sibling repositories or local schema sources are used. Failed downloads or invalid schemas abort before writing the snapshot. Mailforge's blacklist applies to all HTTP methods; add exclusions if its Swagger introduces another private endpoint group.
 
 `scripts/public-api-sources.mjs` lists production URLs and records public-scope restrictions and corrections for inaccurate or missing Swagger entries. Review snapshot changes and update the product command declarations before running tests. Normal builds, tests, CLI commands, and MCP use the checked-in snapshot and do not fetch live schemas.
 
@@ -235,3 +272,4 @@ npm run sync:public-api
 | Primeforge | [Swagger](https://api.primeforge.ai/public/swagger/doc.json) |
 | Mailforge | [Swagger](https://api.mailforge.ai/swagger/doc.json) |
 | Leadsforge | [Swagger](https://api.leadsforge.ai/public/swagger/doc.json) |
+| Calendio | [OpenAPI](https://api.calendio.ai/v1/openapi.json) |

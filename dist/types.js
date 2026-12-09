@@ -51,6 +51,15 @@ export const PRODUCTS = [
         toolPrefix: "mailforge_",
         baseUrl: "https://api.mailforge.ai/public",
     },
+    {
+        id: "calendio",
+        displayName: "Calendio",
+        envVar: "CALENDIO_API_KEY",
+        header: "Authorization",
+        toolPrefix: "calendio_",
+        baseUrl: "https://api.calendio.ai",
+        authScheme: "bearer",
+    },
 ];
 export const PRODUCT_IDS = PRODUCTS.map((product) => product.id);
 export function isProductId(value) {

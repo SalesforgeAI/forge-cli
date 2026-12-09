@@ -36,14 +36,14 @@ test("stdio MCP exposes all configured products and forwards public idempotency 
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ["--import", fileURLToPath(new URL("fixtures/mock-fetch.mjs", import.meta.url)), fileURLToPath(new URL("../dist/index.js", import.meta.url)), "mcp"],
-    env: { ...Object.fromEntries(["SALESFORGE", "PRIMEFORGE", "INFRAFORGE", "WARMFORGE", "MAILFORGE", "LEADSFORGE"].map((p) => [`${p}_API_KEY`, "test-key"])), FORGE_CLI_CONFIG: "/private/tmp/forge-cli-test-nonexistent/config.json" },
+    env: { ...Object.fromEntries(["SALESFORGE", "PRIMEFORGE", "INFRAFORGE", "WARMFORGE", "MAILFORGE", "LEADSFORGE", "CALENDIO"].map((p) => [`${p}_API_KEY`, "test-key"])), FORGE_CLI_CONFIG: "/private/tmp/forge-cli-test-nonexistent/config.json" },
     stderr: "pipe",
   });
   const client = new Client({ name: "forge-suite-test", version: "1" });
   t.after(async () => { await client.close(); await transport.close(); });
   await client.connect(transport);
   const listed = (await client.listTools()).tools;
-  assert.equal(listed.length, 288);
+  assert.equal(listed.length, 331);
   assert.deepEqual(listed.map((t) => t.name).sort(), commands.map((c) => c.name).sort());
   const valid = await client.callTool({ name: "leadsforge_enrich_emails", arguments: { personIDs: ["p1"], saveToList: false, idempotencyKey: "request-1" } });
   assert.ok(!valid.isError, JSON.stringify(valid));

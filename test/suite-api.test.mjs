@@ -4,7 +4,7 @@ import { commands, commandInputSchema } from "../dist/registry.js";
 import { publicApiContracts } from "../dist/commands/contracts.js";
 import { run } from "../dist/cli.js";
 
-const products = { warmforge: 15, infraforge: 45, primeforge: 43, mailforge: 30, leadsforge: 41 };
+const products = { warmforge: 15, infraforge: 45, primeforge: 43, mailforge: 30, leadsforge: 41, calendio: 43 };
 
 /** Supply representative inputs to inspect every route without contacting a service. */
 function sample(schema) {
@@ -32,7 +32,7 @@ async function cli(argv, response = '{"ok":true}') {
   return { code, calls, stdout, stderr };
 }
 
-test("all 174 additional public operations have exactly one command", () => {
+test("all 217 additional public operations have exactly one command", () => {
   for (const [product, count] of Object.entries(products)) {
     const expected = Object.keys(publicApiContracts).filter((key) => key.startsWith(`${product} `));
     const covered = [];
@@ -68,6 +68,11 @@ test("product requests honor corrected paths, query spellings, headers and typed
     ["leadsforge_enrich_emails", { personIDs: ["p"], saveToList: false, idempotencyKey: "job-2" }, "POST", "https://api.leadsforge.ai/public/v1/enrichment/emails", { personIDs: ["p"], saveToList: false }],
     ["leadsforge_get_enrichment_results", { jobID: "j/1" }, "GET", "https://api.leadsforge.ai/public/v1/enrichment/jobs/j%2F1/results?limit=100"],
     ["leadsforge_search", { cursor: "next", limit: 10 }, "POST", "https://api.leadsforge.ai/public/v1/search?cursor=next", {}],
+    ["calendio_list_lead_links", { page: "2", meetingStatus: ["booked", "rescheduled"], order: "starts" }, "GET", "https://api.calendio.ai/v1/lead-links?page=2&meetingStatus=booked&meetingStatus=rescheduled&order=starts"],
+    ["calendio_create_lead_link", { meetingLinkId: "8f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", email: "lead@example.com", lead: { first_name: "Ada" } }, "POST", "https://api.calendio.ai/v1/lead-links", { meetingLinkId: "8f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b", email: "lead@example.com", lead: { first_name: "Ada" } }],
+    ["calendio_create_link_group", { body: { kind: "team", name: "Sales", slug: "sales", members: [{ groupId: "g1" }] } }, "POST", "https://api.calendio.ai/v1/meeting-link-groups", { kind: "team", name: "Sales", slug: "sales", members: [{ groupId: "g1" }] }],
+    ["calendio_set_team_members", { id: "g/1", members: [{ groupId: "g2" }] }, "PUT", "https://api.calendio.ai/v1/meeting-link-groups/g%2F1/members", [{ groupId: "g2" }]],
+    ["calendio_get_busy_times", { id: "g1", from: "2026-12-01T00:00:00Z", to: "2026-12-08T00:00:00Z" }, "GET", "https://api.calendio.ai/v1/meeting-link-groups/g1/calendar/busy?from=2026-12-01T00%3A00%3A00Z&to=2026-12-08T00%3A00%3A00Z"],
   ];
   for (const [name, args, method, url, body] of cases) {
     const result = await cli([name, "--json", JSON.stringify(args)]);
@@ -79,7 +84,7 @@ test("product requests honor corrected paths, query spellings, headers and typed
     assert.deepEqual([...new URL(actual.url).searchParams].sort(), [...new URL(url).searchParams].sort(), name);
     assert.equal(actual.method, method, name);
     assert.deepEqual(actual.body, body, name);
-    assert.equal(actual.headers.Authorization, name.startsWith("warmforge_") ? "Bearer test-key" : "test-key", name);
+    assert.equal(actual.headers.Authorization, /^(warmforge|calendio)_/.test(name) ? "Bearer test-key" : "test-key", name);
     assert.equal(actual.headers["Idempotency-Key"], args.idempotencyKey, name);
   }
 });
@@ -101,6 +106,9 @@ test("invalid public payloads and unsupported legacy filters fail before sending
     ["leadsforge_search_maps", { categories: [], radiusKm: 1, limit: 10 }],
     ["leadsforge_search_maps", { lat: 91, categories: ["dentist"], radiusKm: 1, limit: 10 }],
     ["mailforge_get_alternative_domains", { unknown: true }],
+    ["calendio_create_link_group", { body: { kind: "team", name: "Sales", slug: "sales" } }],
+    ["calendio_set_team_members", { id: "g1", members: [] }],
+    ["calendio_set_meeting_outcome", { id: "l1", outcome: "maybe" }],
   ];
   for (const [name, args] of cases) {
     const result = await cli([name, "--json", JSON.stringify(args)]);
