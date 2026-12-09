@@ -30,7 +30,8 @@
     "primeforge",
     "leadsforge",
     "infraforge",
-    "warmforge"
+    "warmforge",
+    "calendio"
   ],
   "engines": {
     "node": ">=20.11"

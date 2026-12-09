@@ -20,6 +20,9 @@ export const publicApiSources = {
   leadsforge: {
     url: "https://api.leadsforge.ai/public/swagger/doc.json",
   },
+  calendio: {
+    url: "https://api.calendio.ai/v1/openapi.json",
+  },
 };
 
 // Mailforge's Swagger mixes public and private APIs. Exclude known private

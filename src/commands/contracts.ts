@@ -11451,5 +11451,3083 @@ export const publicApiContracts: Record<string, PublicApiContract> = {
   "leadsforge GET /search/filters/seniorities": {
     "description": "Get the seniority values accepted by leadSeniorities on /search.",
     "parameters": []
+  },
+  "calendio POST /v1/lead-links": {
+    "description": "A lead's personal link to a meeting link: send them its `url`. A meeting link has one per lead, by email: for a lead that already has one, it's answered as it was made (200), and what's sent this time is ignored. A new one is 201. Without an email it's always a new link, whose page asks the lead for their email when they book. The meeting link must be on.",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "required": [
+        "meetingLinkId"
+      ],
+      "properties": {
+        "meetingLinkId": {
+          "type": "string",
+          "description": "The meeting link the lead books."
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "lead": {
+          "type": "object",
+          "description": "Fills the page template's {{first_name}}, {{company}}… variables.",
+          "properties": {
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "company": {
+              "type": "string"
+            },
+            "company_logo": {
+              "type": "string"
+            },
+            "job_title": {
+              "type": "string"
+            },
+            "industry": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "externalLeadId": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object"
+        },
+        "linkedinUrl": {
+          "type": "string"
+        },
+        "personalize": {
+          "type": "boolean",
+          "description": "Write the lead a personal page with AI, from `linkedinUrl` and the workspace's approved facts. Their page shows the template until it's ready."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio GET /v1/lead-links": {
+    "description": "A page of the workspace's lead links, oldest first; with `meetingLinkId`, only that meeting link's.",
+    "parameters": [
+      {
+        "name": "page",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "size",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "search",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "meetingLinkId",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "array",
+          "description": "Only these meeting links' lead links; repeat it for several.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      {
+        "name": "meetingStatus",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "array",
+          "description": "Only those whose current meeting has one of these statuses (`not-booked`: none yet; `rescheduled`: booked, moved from an earlier time; `proposed`: booked, with a new time its lead hasn't answered; `cancelled-by-lead`: cancelled by its lead); repeat it for several.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "not-booked",
+              "booked",
+              "rescheduled",
+              "cancelled",
+              "proposed",
+              "cancelled-by-lead"
+            ]
+          }
+        }
+      },
+      {
+        "name": "meetingOutcome",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "array",
+          "description": "Only those whose current meeting has one of these outcomes (`needed`: it needs one set; `pending`: booked, and Calendio may still read it from the call); repeat it for several.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "needed",
+              "pending",
+              "held",
+              "no-show",
+              "unknown"
+            ]
+          }
+        }
+      },
+      {
+        "name": "meetingTime",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "description": "Only those whose current meeting hasn't ended yet (`upcoming`) or has (`past`); links not booked match neither.",
+          "enum": [
+            "upcoming",
+            "past"
+          ]
+        }
+      },
+      {
+        "name": "order",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "description": "`created` (oldest first, the default) or `created-desc`; `starts` (soonest meeting first) or `starts-desc`; `viewed-desc` (opened by its lead most recently first, never opened last).",
+          "enum": [
+            "created",
+            "created-desc",
+            "starts",
+            "starts-desc",
+            "viewed-desc"
+          ]
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/lead-links/{id}": {
+    "description": "One of the workspace's lead links.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio DELETE /v1/lead-links/{id}": {
+    "description": "Its booking page stops opening. Creating a link for the same lead and meeting link afterwards makes a new one, with a new URL.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/lead-links/{id}/meeting/outcome": {
+    "description": "Says what happened at the lead's current meeting: `held`, `no-show` or `unknown`, or `pending` to take an outcome back. Only once the meeting has started, and not for a cancelled one. Setting `held` or `no-show` sends `meeting.held` or `meeting.no-show` to your webhook endpoints; changing one of those sends `meeting.outcome-corrected`. Setting the outcome it already has changes nothing.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "outcome"
+      ],
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "description": "What happened at it; `pending` takes back an outcome set by mistake.",
+          "enum": [
+            "pending",
+            "held",
+            "no-show",
+            "unknown"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio GET /v1/meeting-link-groups": {
+    "description": "A page of the workspace's link groups, oldest first, with their host and calendar.",
+    "parameters": [
+      {
+        "name": "page",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "size",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio POST /v1/meeting-link-groups": {
+    "description": "Creates a link group. One host's (`kind` \"person\", the default) is hosted by the API key's creator: connect its calendar in the web app. A round robin team (`kind` \"team\") books its `members`, person groups with a connected calendar, in turn. Its slug is unique among every workspace's groups.",
+    "parameters": [],
+    "body": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "name",
+            "slug"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "person"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "whatsappReminders": {
+              "type": "boolean",
+              "description": "Whether its links' leads get WhatsApp reminders, while the workspace sends them. Only admins change it."
+            },
+            "linkedinUrl": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "name",
+            "slug",
+            "members"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "team"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "whatsappReminders": {
+              "type": "boolean",
+              "description": "Whether its links' leads get WhatsApp reminders, while the workspace sends them. Only admins change it."
+            },
+            "members": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "object",
+                "required": [
+                  "groupId"
+                ],
+                "properties": {
+                  "groupId": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "calendio GET /v1/meeting-link-groups/{id}": {
+    "description": "One of the workspace's link groups.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PATCH /v1/meeting-link-groups/{id}": {
+    "description": "Changes any of its name, slug and WhatsApp reminders, and a host's `linkedinUrl` (`null` clears it); what's left out stays. A changed slug's old URL stops working.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "whatsappReminders": {
+          "type": "boolean",
+          "description": "Whether its links' leads get WhatsApp reminders, while the workspace sends them. Only admins change it."
+        },
+        "linkedinUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio DELETE /v1/meeting-link-groups/{id}": {
+    "description": "Deletes the group, its calendar connection and its meeting links.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/meeting-link-groups/{id}/members": {
+    "description": "Replaces a round robin team's members, by their person groups. A new one needs a connected calendar. Booked meetings stay with their hosts.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "groupId"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "calendio GET /v1/meeting-link-groups/{id}/date-overrides": {
+    "description": "A person group's date overrides from today on, in its host's time zone, with the host's booked meetings still to come.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/meeting-link-groups/{id}/date-overrides": {
+    "description": "Replaces all of a person group's date overrides. On those dates its host is only booked inside their hours (none: not at all), on every link they host. Meetings already booked stay.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "timezone",
+        "overrides"
+      ],
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "overrides": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": [
+              "date",
+              "intervals"
+            ],
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "intervals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "properties": {
+                    "start": {
+                      "type": "string"
+                    },
+                    "end": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio POST /v1/meeting-link-groups/{id}/calendar/authorization": {
+    "description": "The provider's consent page (Google or Microsoft) for the link group's calendar, as `url`. Send the group's host to it within 15 minutes: they consent, sign in to Calendio if they aren't, and the calendar is connected, replacing the group's current one. It works for the host only. `service-unavailable` when the provider isn't set up or doesn't answer.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "provider"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "google",
+            "microsoft"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio DELETE /v1/meeting-link-groups/{id}/calendar": {
+    "description": "Disconnects the link group's calendar and answers the group without it. Calendio's access is revoked where the provider allows it (Google); for Microsoft, the host removes the app in their account. `calendar-connection-not-found` when the group has no calendar.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/meeting-link-groups/{id}/calendar/busy": {
+    "description": "When the link group's calendar is taken between `from` and `to` (ISO date-times, at most 62 days apart): sorted, merged and cut to the window. Events' titles and details stay with the provider. `calendar-connection-not-found` without a calendar, `calendar-access-withdrawn` when Calendio lost access to it (reconnect it), `service-unavailable` when the provider doesn't answer.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "from",
+        "location": "query",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "to",
+        "location": "query",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/meeting-links": {
+    "description": "A page of the workspace's meeting links, oldest first; with `groupId`, only that link group's.",
+    "parameters": [
+      {
+        "name": "page",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "size",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "groupId",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio POST /v1/meeting-links": {
+    "description": "Creates a meeting link in a link group, on. Its group, availability and page template must be the workspace's, and its location one the group's calendar can create.",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "required": [
+        "groupId",
+        "title",
+        "slug",
+        "durationMinutes",
+        "location",
+        "availabilityId",
+        "pageTemplateId",
+        "bufferBeforeMinutes",
+        "bufferAfterMinutes",
+        "minimumNoticeMinutes",
+        "slotIntervalMinutes"
+      ],
+      "properties": {
+        "groupId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "internalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 480
+        },
+        "location": {
+          "type": "string",
+          "enum": [
+            "google-meet",
+            "microsoft-teams",
+            "zoom"
+          ]
+        },
+        "availabilityId": {
+          "type": "string"
+        },
+        "pageTemplateId": {
+          "type": "string"
+        },
+        "bufferBeforeMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240
+        },
+        "bufferAfterMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240
+        },
+        "minimumNoticeMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 43200
+        },
+        "slotIntervalMinutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 240
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inviteAccepted": {
+          "type": "boolean"
+        },
+        "isEmbeddable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio GET /v1/meeting-links/{id}": {
+    "description": "One of the workspace's meeting links.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/meeting-links/{id}": {
+    "description": "Replaces everything about the link but whether it's on; may move it to another link group.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "groupId",
+        "title",
+        "slug",
+        "durationMinutes",
+        "location",
+        "availabilityId",
+        "pageTemplateId",
+        "bufferBeforeMinutes",
+        "bufferAfterMinutes",
+        "minimumNoticeMinutes",
+        "slotIntervalMinutes"
+      ],
+      "properties": {
+        "groupId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "internalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 480
+        },
+        "location": {
+          "type": "string",
+          "enum": [
+            "google-meet",
+            "microsoft-teams",
+            "zoom"
+          ]
+        },
+        "availabilityId": {
+          "type": "string"
+        },
+        "pageTemplateId": {
+          "type": "string"
+        },
+        "bufferBeforeMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240
+        },
+        "bufferAfterMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240
+        },
+        "minimumNoticeMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 43200
+        },
+        "slotIntervalMinutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 240
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inviteAccepted": {
+          "type": "boolean"
+        },
+        "isEmbeddable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio DELETE /v1/meeting-links/{id}": {
+    "description": "Deletes the link; its URL is free for another link.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/meeting-links/{id}/active": {
+    "description": "A link that's off can't be booked: its leads see a not-found page.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "isActive"
+      ],
+      "properties": {
+        "isActive": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio GET /v1/availabilities": {
+    "description": "A page of the workspace's availabilities, oldest first.",
+    "parameters": [
+      {
+        "name": "page",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "size",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "search",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio POST /v1/availabilities": {
+    "description": "Creates weekly hours in a timezone, with date overrides. The workspace's first is its default.",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "required": [
+        "name",
+        "timezone",
+        "weekly",
+        "overrides"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "weekly": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "weekday",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "weekday": {
+                "type": "number",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              },
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "overrides": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": [
+              "date",
+              "intervals"
+            ],
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "intervals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "properties": {
+                    "start": {
+                      "type": "string"
+                    },
+                    "end": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio GET /v1/availabilities/{id}": {
+    "description": "One of the workspace's availabilities.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/availabilities/{id}": {
+    "description": "Replaces its name, timezone, weekly hours and overrides at once.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "name",
+        "timezone",
+        "weekly",
+        "overrides"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "weekly": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "weekday",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "weekday": {
+                "type": "number",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              },
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "overrides": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": [
+              "date",
+              "intervals"
+            ],
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "intervals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "properties": {
+                    "start": {
+                      "type": "string"
+                    },
+                    "end": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio DELETE /v1/availabilities/{id}": {
+    "description": "Refused for the default, and for one a meeting link uses.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/availabilities/{id}/default": {
+    "description": "The one new meeting links start with.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/page-templates": {
+    "description": "A page of the workspace's page templates, oldest first.",
+    "parameters": [
+      {
+        "name": "page",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "size",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "search",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio POST /v1/page-templates": {
+    "description": "Creates a template as a draft: leads see nothing of it until it's published.",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "required": [
+        "name",
+        "content"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "content": {
+          "type": "object",
+          "required": [
+            "blocks"
+          ],
+          "properties": {
+            "blocks": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "calendar"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "style",
+                      "text"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "text"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "style": {
+                        "type": "string",
+                        "enum": [
+                          "heading",
+                          "paragraph"
+                        ]
+                      },
+                      "text": {
+                        "type": "object",
+                        "required": [
+                          "known",
+                          "companyOnly",
+                          "unknown"
+                        ],
+                        "properties": {
+                          "known": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "companyOnly": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "unknown": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "url",
+                      "title"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "video"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "company",
+                      "title",
+                      "summary",
+                      "url"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "case-study"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "company": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "summary": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "title",
+                      "url"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "deck"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "testimonials"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "items": {
+                        "type": "array",
+                        "maxItems": 6,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "quote",
+                            "name",
+                            "role"
+                          ],
+                          "properties": {
+                            "quote": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "role": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "url",
+                      "post"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "linkedin-post"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "post": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "author",
+                              "text",
+                              "publishedAt",
+                              "imageUrl",
+                              "isVideo",
+                              "likes",
+                              "comments"
+                            ],
+                            "properties": {
+                              "author": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "imageUrl",
+                                  "profileUrl",
+                                  "followers"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  },
+                                  "imageUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "profileUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "followers": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 3000
+                              },
+                              "publishedAt": {
+                                "type": "string"
+                              },
+                              "imageUrl": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "isVideo": {
+                                "type": "boolean"
+                              },
+                              "likes": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "comments": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "name",
+                      "website"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "header"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "website": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "results"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "items": {
+                        "type": "array",
+                        "maxItems": 3,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "metric",
+                            "label",
+                            "customer",
+                            "website",
+                            "url"
+                          ],
+                          "properties": {
+                            "metric": {
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "label": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "customer": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "website": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "url": {
+                              "type": "string",
+                              "maxLength": 2000
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "heading",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "points"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "heading": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "items": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "title",
+                            "text",
+                            "note"
+                          ],
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "note": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "divider"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "heading",
+                      "button"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "closing"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "heading": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "button": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "primaryColor": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio GET /v1/page-templates/{id}": {
+    "description": "One of the workspace's page templates, with its draft and published content.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio PUT /v1/page-templates/{id}": {
+    "description": "Saves its name and content without changing what leads see. A draft may be unfinished. Publishing refuses an unfinished one.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "name",
+        "content"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "content": {
+          "type": "object",
+          "required": [
+            "blocks"
+          ],
+          "properties": {
+            "blocks": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "calendar"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "style",
+                      "text"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "text"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "style": {
+                        "type": "string",
+                        "enum": [
+                          "heading",
+                          "paragraph"
+                        ]
+                      },
+                      "text": {
+                        "type": "object",
+                        "required": [
+                          "known",
+                          "companyOnly",
+                          "unknown"
+                        ],
+                        "properties": {
+                          "known": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "companyOnly": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "unknown": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "url",
+                      "title"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "video"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "company",
+                      "title",
+                      "summary",
+                      "url"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "case-study"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "company": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "summary": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "title",
+                      "url"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "deck"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "testimonials"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "items": {
+                        "type": "array",
+                        "maxItems": 6,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "quote",
+                            "name",
+                            "role"
+                          ],
+                          "properties": {
+                            "quote": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "role": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "url",
+                      "post"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "linkedin-post"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "post": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "author",
+                              "text",
+                              "publishedAt",
+                              "imageUrl",
+                              "isVideo",
+                              "likes",
+                              "comments"
+                            ],
+                            "properties": {
+                              "author": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "imageUrl",
+                                  "profileUrl",
+                                  "followers"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  },
+                                  "imageUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "profileUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "followers": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 3000
+                              },
+                              "publishedAt": {
+                                "type": "string"
+                              },
+                              "imageUrl": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "isVideo": {
+                                "type": "boolean"
+                              },
+                              "likes": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "comments": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "name",
+                      "website"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "header"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "website": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "results"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "items": {
+                        "type": "array",
+                        "maxItems": 3,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "metric",
+                            "label",
+                            "customer",
+                            "website",
+                            "url"
+                          ],
+                          "properties": {
+                            "metric": {
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "label": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "customer": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "website": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "url": {
+                              "type": "string",
+                              "maxLength": 2000
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "heading",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "points"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "heading": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "items": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "title",
+                            "text",
+                            "note"
+                          ],
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "note": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "divider"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "heading",
+                      "button"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "closing"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "heading": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "button": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "primaryColor": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio DELETE /v1/page-templates/{id}": {
+    "description": "Refused for the default, and for one a meeting link uses.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio POST /v1/page-templates/{id}/publish": {
+    "description": "Saves its name and content, and makes the content what leads see.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "body": {
+      "type": "object",
+      "required": [
+        "name",
+        "content"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "content": {
+          "type": "object",
+          "required": [
+            "blocks"
+          ],
+          "properties": {
+            "blocks": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "calendar"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "style",
+                      "text"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "text"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "style": {
+                        "type": "string",
+                        "enum": [
+                          "heading",
+                          "paragraph"
+                        ]
+                      },
+                      "text": {
+                        "type": "object",
+                        "required": [
+                          "known",
+                          "companyOnly",
+                          "unknown"
+                        ],
+                        "properties": {
+                          "known": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "companyOnly": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "unknown": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "url",
+                      "title"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "video"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "company",
+                      "title",
+                      "summary",
+                      "url"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "case-study"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "company": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "summary": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "title",
+                      "url"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "deck"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "testimonials"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "quote",
+                            "name",
+                            "role"
+                          ],
+                          "properties": {
+                            "quote": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "role": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "url",
+                      "post"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "linkedin-post"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "post": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "author",
+                              "text",
+                              "publishedAt",
+                              "imageUrl",
+                              "isVideo",
+                              "likes",
+                              "comments"
+                            ],
+                            "properties": {
+                              "author": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "imageUrl",
+                                  "profileUrl",
+                                  "followers"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  },
+                                  "imageUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "profileUrl": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "followers": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 3000
+                              },
+                              "publishedAt": {
+                                "type": "string"
+                              },
+                              "imageUrl": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "isVideo": {
+                                "type": "boolean"
+                              },
+                              "likes": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "comments": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "name",
+                      "website"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "header"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "website": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "results"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "metric",
+                            "label",
+                            "customer",
+                            "website",
+                            "url"
+                          ],
+                          "properties": {
+                            "metric": {
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "label": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "customer": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "website": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "url": {
+                              "type": "string",
+                              "maxLength": 2000
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "heading",
+                      "items"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "points"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "heading": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "title",
+                            "text",
+                            "note"
+                          ],
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "note": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "divider"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "id",
+                      "heading",
+                      "button"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "closing"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "heading": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "button": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "primaryColor": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio PUT /v1/page-templates/{id}/default": {
+    "description": "The one new meeting links start with. Refused for one that was never published.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio POST /v1/webhook-endpoints": {
+    "description": "From now on, the events chosen are POSTed to `url` as they happen. Answered with the endpoint and its signing `secret`, which is never shown again. A workspace may have 10.",
+    "parameters": [],
+    "body": {
+      "type": "object",
+      "required": [
+        "url",
+        "events"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "link.viewed",
+              "meeting.booked",
+              "meeting.rescheduled",
+              "meeting.cancelled",
+              "meeting.host-changed",
+              "meeting.held",
+              "meeting.no-show",
+              "meeting.outcome-corrected"
+            ]
+          }
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "calendio GET /v1/webhook-endpoints": {
+    "description": "A page of the workspace's webhook endpoints, oldest first.",
+    "parameters": [
+      {
+        "name": "page",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "size",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/webhook-endpoints/{id}": {
+    "description": "One of the workspace's webhook endpoints, without its secret.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio DELETE /v1/webhook-endpoints/{id}": {
+    "description": "Nothing more is sent to it, including deliveries still being retried. To change an endpoint's URL or events, or replace its secret, create a new one and delete this one.",
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/analytics/lead-links/total": {
+    "description": "The workspace's funnel in all: how many leads opened their page, booked, cancelled and met. Counts the lead links made `from`–`to`, and what's become of them since. Leave out `from`, `to` or both for an open end; neither counts every live link.",
+    "parameters": [
+      {
+        "name": "from",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "to",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/analytics/lead-links/by-meeting-link": {
+    "description": "The funnel of each meeting link that made lead links in the period, with its title and internal name. Counts the lead links made `from`–`to`, and what's become of them since. Leave out `from`, `to` or both for an open end; neither counts every live link.",
+    "parameters": [
+      {
+        "name": "from",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "to",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/analytics/lead-links/by-host": {
+    "description": "The funnel of each host with lead links in the period: a lead counts for the member who has their meeting, or before they book for their meeting link's host. A round robin team's leads who haven't booked have no host yet, and are one entry with `host: null`. Counts the lead links made `from`–`to`, and what's become of them since. Leave out `from`, `to` or both for an open end; neither counts every live link.",
+    "parameters": [
+      {
+        "name": "from",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "to",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "calendio GET /v1/analytics/lead-links/by-page": {
+    "description": "The funnel of the leads shown the meeting link's page template (`template`) and of those shown a page AI wrote for them (`ai`). Leads who booked on a catch-all page or an embed are in neither. Counts the lead links made `from`–`to`, and what's become of them since. Leave out `from`, `to` or both for an open end; neither counts every live link.",
+    "parameters": [
+      {
+        "name": "from",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "to",
+        "location": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ]
   }
 };
