@@ -1,3 +1,4 @@
+import { calendioCommands } from "./calendio/index.js";
 import { infraforgeCommands } from "./infraforge/index.js";
 import { leadsforgeCommands } from "./leadsforge/index.js";
 import { mailforgeCommands } from "./mailforge/index.js";
@@ -13,4 +14,5 @@ export const commands: readonly CommandDefinition[] = [
   ...infraforgeCommands(),
   ...warmforgeCommands(),
   ...mailforgeCommands(),
+  ...calendioCommands(),
 ];

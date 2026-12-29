@@ -27,6 +27,7 @@ function resolveSchema(schema, document, seen = new Set()) {
     if (schema[key] !== undefined) result[key] = schema[key];
   }
   if (schema.properties) result.properties = Object.fromEntries(Object.entries(schema.properties).map(([key, value]) => [key, resolveSchema(value, document, seen)]));
+  if (schema.anyOf) result.anyOf = schema.anyOf.map((entry) => resolveSchema(entry, document, seen));
   if (schema.items) result.items = resolveSchema(schema.items, document, seen);
   if (schema.additionalProperties !== undefined) result.additionalProperties = typeof schema.additionalProperties === "boolean" ? schema.additionalProperties : resolveSchema(schema.additionalProperties, document, seen);
   return result;

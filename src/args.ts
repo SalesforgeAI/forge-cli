@@ -32,6 +32,7 @@ const GLOBAL_VALUE_FLAGS = new Set([
   "infraforge-key",
   "warmforge-key",
   "mailforge-key",
+  "calendio-key",
 ]);
 
 export function parseFlags(tokens: readonly string[]): ParsedFlags {
