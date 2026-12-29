@@ -1,6 +1,8 @@
+import { createRequire } from "node:module";
 import type { z } from "zod";
 
-export const CLI_VERSION = "0.1.0";
+/** The published package version, read from package.json so the CLI, help text and MCP handshake never drift. */
+export const CLI_VERSION: string = (createRequire(import.meta.url)("../package.json") as { version: string }).version;
 
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };

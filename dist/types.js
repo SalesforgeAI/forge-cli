@@ -1,4 +1,6 @@
-export const CLI_VERSION = "0.1.0";
+import { createRequire } from "node:module";
+/** The published package version, read from package.json so the CLI, help text and MCP handshake never drift. */
+export const CLI_VERSION = createRequire(import.meta.url)("../package.json").version;
 export const DEFAULT_PROFILE = "default";
 export const SALESFORGE_CORE_BASE_URL = "https://api.salesforge.ai/public/v2";
 export const SALESFORGE_MULTICHANNEL_BASE_URL = "https://multichannel-api.salesforge.ai/public";
