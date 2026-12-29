@@ -170,7 +170,7 @@ forge leadsforge enrichment enrich-emails --person-ids '["person_123"]' --save-t
 }
 ```
 
-This is not used by normal CLI execution. CLI commands call the product APIs directly. If only some product keys are configured, the MCP server registers only those products' tools.
+CLI commands call the product APIs directly. If only some product keys are configured, the MCP server registers only those products' tools. In stdio mode, Forge CLI passes the MCP handshake client name to product APIs for Salesforge onboarding attribution. Direct CLI calls are attributed to Forge CLI.
 
 ## Output
 

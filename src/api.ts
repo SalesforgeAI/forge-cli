@@ -9,17 +9,20 @@ export interface ApiExecutorOptions {
   keys: Partial<Record<ProductId, string>>;
   timeoutMs?: number | undefined;
   fetchImpl?: typeof fetch | undefined;
+  getMcpClientName?: () => string | undefined;
 }
 
 export class ApiExecutor {
   private readonly keys: Partial<Record<ProductId, string>>;
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
+  private readonly getMcpClientName: (() => string | undefined) | undefined;
 
   constructor(options: ApiExecutorOptions) {
     this.keys = options.keys;
     this.timeoutMs = options.timeoutMs ?? 30_000;
     this.fetchImpl = options.fetchImpl ?? fetch;
+    this.getMcpClientName = options.getMcpClientName;
   }
 
   async execute(request: ApiRequest): Promise<unknown> {
@@ -39,6 +42,9 @@ export class ApiExecutor {
       Accept: request.raw ? "*/*" : request.text ? "text/plain" : "application/json",
       "X-Source": "forge-cli",
     };
+
+    const clientName = this.getMcpClientName?.()?.replace(/[^\x20-\x7e]/g, "").trim().slice(0, 128);
+    if (clientName) headers["X-MCP-Client"] = clientName;
 
     const init: RequestInit = {
       method: request.method,
